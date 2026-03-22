@@ -1,0 +1,115 @@
+@startuml
+
+title Issue Tracking System with Git, Jira, and Obsidian Integration
+
+' ===== Core Aggregate =====
+class IssueLog {
+  +issueId: String
+  +pickedUpAt: DateTime
+  +switchContext(branchName: String)
+}
+
+class IssueContext {
+  +id: String
+  +branchName: String
+  +createdAt: DateTime
+}
+
+IssueLog *-- IssueContext : manages >
+
+' ===== Data Components =====
+class IssueData {
+  +jsonPayload: String
+}
+
+class IssueJiraData {
+  +ticketId: String
+  +description: String
+  +hoursLogged: float
+  +logWorkUrl: String
+}
+
+class IssueGitContext {
+  +currentBranch: String
+  +repoPath: String
+  +updateBranch(newBranch: String)
+}
+
+class Commit {
+  +hash: String
+  +message: String
+  +timestamp: DateTime
+}
+
+class Diff {
+  +filePath: String
+  +diffContent: String
+}
+
+IssueContext *-- IssueData
+IssueContext *-- IssueJiraData
+IssueContext *-- IssueGitContext
+IssueGitContext *-- Commit
+IssueGitContext *-- Diff
+
+' ===== Notes (Obsidian) =====
+class ObsidianService {
+  +openNote(path: String)
+  +createNote(title: String)
+}
+
+class Note {
+  +path: String
+  +createdAt: DateTime
+}
+
+IssueContext *-- Note
+IssueContext --> ObsidianService : uses >
+
+' ===== Attachments =====
+class Attachment {
+  +type: String <<url/file/folder>>
+  +pathOrUrl: String
+  +createdAt: DateTime
+  +open()
+}
+
+IssueContext *-- Attachment
+
+' ===== UI / Interaction Layer =====
+class UI {
+  +displayContext()
+  +switchTicket(ticketId: String)
+  +openPR(url: String)
+  +addNote()
+  +addAttachment()
+}
+
+UI --> IssueLog
+UI --> IssueContext
+UI --> ObsidianService
+
+' ===== Git Monitoring =====
+class GitWatcher {
+  +watch(repoPath: String)
+  +onBranchChange(branch: String)
+}
+
+class BranchMatcher {
+  +pattern: Regex
+  +match(branch: String): IssueContext
+}
+
+GitWatcher --> IssueGitContext
+GitWatcher --> BranchMatcher
+BranchMatcher --> IssueContext : resolves >
+
+' ===== External Links =====
+class PullRequest {
+  +url: String
+  +open()
+}
+
+IssueContext --> PullRequest
+
+@enduml
